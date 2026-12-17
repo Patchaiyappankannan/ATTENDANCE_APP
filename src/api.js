@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API = import.meta.env.VITE_API_URL || 'https://attendanceapi-eight.vercel.app/api';
 const api = axios.create({ baseURL: API });
 
 api.interceptors.request.use((cfg) => {
