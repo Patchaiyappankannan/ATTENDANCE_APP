@@ -38,6 +38,14 @@ export default function Employees() {
     const r = await api.get('/employees/import/template', { responseType: 'blob' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(r.data); a.download = 'employee-import-template.xlsx'; a.click();
   };
+  const exportEmployees = async () => {
+    try {
+      const r = await api.get('/employees/export', { responseType: 'blob' });
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement('a'); a.href = url; a.download = 'employees.xlsx'; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { toast(errMsg(e), 'error'); }
+  };
   const importFile = async (e) => {
     const file = e.target.files[0]; e.target.value = '';
     if (!file) return;
@@ -60,6 +68,7 @@ export default function Employees() {
         <Typography variant="h6">Employees ({rows.length})</Typography>
         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
           <Button onClick={downloadTemplate}>Excel template</Button>
+          <Button onClick={exportEmployees}>Export Excel</Button>
           <Button variant="outlined" component="label">Import Excel
             <input hidden type="file" accept=".xlsx" onChange={importFile} />
           </Button>

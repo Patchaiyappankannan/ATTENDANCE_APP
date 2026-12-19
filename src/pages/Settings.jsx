@@ -61,7 +61,7 @@ export default function SettingsPage() {
   const num = (k, label, help) => <TextField label={label} type="number" helperText={help} value={s[k] ?? ''} onChange={setS1(k)} />;
 
   return (
-    <Paper sx={{ p: 2, maxWidth: 820 }}>
+    <Paper sx={{ p: 2, width: '100%', maxWidth: 1200 }}>
       {toastNode}
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" sx={{ mb: 2 }}>
         <Tab value="company" label="Company" /><Tab value="timings" label="Timings & Breaks" />
