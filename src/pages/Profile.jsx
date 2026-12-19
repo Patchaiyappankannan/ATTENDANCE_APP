@@ -3,17 +3,27 @@ import { Paper, Typography, Stack, TextField, Button, Avatar, Alert, Grid, MenuI
 import api, { errMsg, assetUrl } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { PasswordField, useToast } from '../components/common';
+import { IMAGE_ACCEPT, IMAGE_HELP_TEXT, validateImageFile } from '../utils/imageValidation';
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
   const [p, setP] = useState(null);
   const [photo, setPhoto] = useState(null);
+  const [photoError, setPhotoError] = useState('');
   const [pw, setPw] = useState({ oldPassword: '', newPassword: '', confirm: '' });
   const [toast, toastNode] = useToast();
 
   useEffect(() => { api.get('/auth/me').then((r) => setP(r.data)).catch((e) => toast(errMsg(e), 'error')); }, [toast]);
   if (!p) return null;
   const set = (k) => (e) => setP({ ...p, [k]: e.target.value });
+  const selectPhoto = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const error = validateImageFile(file);
+    setPhotoError(error);
+    setPhoto(error ? null : file);
+  };
 
   const saveProfile = async () => {
     try {
@@ -49,10 +59,12 @@ export default function Profile() {
             <Typography variant="h6">{p.name}</Typography>
             <Typography color="text.secondary">{p.designation || (p.role === 'ADMIN' ? 'CEO / MD' : p.role)}</Typography>
             <Button size="small" component="label" sx={{ mt: 0.5 }}>Change photo
-              <input hidden type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files[0] || null)} />
+              <input hidden type="file" accept={IMAGE_ACCEPT} onChange={selectPhoto} />
             </Button>
+            <Typography variant="caption" display="block" color="text.secondary">{IMAGE_HELP_TEXT}</Typography>
           </div>
         </Stack>
+        {photoError && <Alert severity="error" sx={{ mb: 2 }}>{photoError}</Alert>}
         <Grid container spacing={2}>
           <Grid item xs={12} sm={4}>{ro('Employee Code', p.empCode)}</Grid>
           <Grid item xs={12} sm={4}>{ro('Email', p.email)}</Grid>

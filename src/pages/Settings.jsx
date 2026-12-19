@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import OfficeNetwork from './OfficeNetwork';
 import Holidays from './Holidays';
 import { useToast } from '../components/common';
+import { IMAGE_ACCEPT, IMAGE_HELP_TEXT, validateImageFile } from '../utils/imageValidation';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -16,6 +17,7 @@ export default function SettingsPage() {
   const [tab, setTab] = useState('company');
   const [co, setCo] = useState(null);
   const [logo, setLogo] = useState(null);
+  const [logoError, setLogoError] = useState('');
   const [s, setS] = useState(null);
   const [breaks, setBreaks] = useState([]);
   const [toast, toastNode] = useToast();
@@ -29,6 +31,14 @@ export default function SettingsPage() {
 
   const setC = (k) => (e) => setCo({ ...co, [k]: e.target.value });
   const setS1 = (k) => (e) => setS({ ...s, [k]: e.target.value });
+  const selectLogo = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const error = validateImageFile(file);
+    setLogoError(error);
+    setLogo(error ? null : file);
+  };
   const weekOff = (s.WEEK_OFF || '').split(',').filter(Boolean).map(Number);
   const toggleDay = (d) => {
     const n = weekOff.includes(d) ? weekOff.filter((x) => x !== d) : [...weekOff, d].sort();
@@ -64,9 +74,11 @@ export default function SettingsPage() {
           <Stack direction="row" spacing={2} alignItems="center">
             <Avatar variant="rounded" src={logo ? URL.createObjectURL(logo) : assetUrl(co.LogoUrl)} sx={{ width: 72, height: 72 }} imgProps={{ style: { objectFit: 'contain' } }}>Logo</Avatar>
             <Button variant="outlined" component="label">Change logo
-              <input hidden type="file" accept="image/*" onChange={(e) => setLogo(e.target.files[0] || null)} />
+              <input hidden type="file" accept={IMAGE_ACCEPT} onChange={selectLogo} />
             </Button>
           </Stack>
+          <Typography variant="caption" color="text.secondary">{IMAGE_HELP_TEXT}</Typography>
+          {logoError && <Alert severity="error">{logoError}</Alert>}
           <TextField label="Company name" value={co.Name || ''} onChange={(e) => setCo({ ...co, Name: e.target.value })} />
           <TextField label="Address" multiline minRows={2} value={co.Address || ''} onChange={(e) => setCo({ ...co, Address: e.target.value })} />
           <Stack direction="row" spacing={2}>

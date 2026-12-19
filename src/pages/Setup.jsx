@@ -4,6 +4,7 @@ import { Box, Paper, Stepper, Step, StepLabel, TextField, Button, Typography, Al
 import api, { errMsg } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { PasswordField } from '../components/common';
+import { IMAGE_ACCEPT, IMAGE_HELP_TEXT, validateImageFile } from '../utils/imageValidation';
 
 // First-run wizard: CEO / MD registers the company and creates the owner account
 export default function Setup() {
@@ -13,9 +14,18 @@ export default function Setup() {
   const [f, setF] = useState({ companyName: '', address: '', city: '', phone: '', companyEmail: '', website: '',
     adminName: '', adminEmail: '', adminPhone: '', adminDesignation: 'CEO / MD', adminPassword: '', confirm: '' });
   const [logo, setLogo] = useState(null);
+  const [logoError, setLogoError] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const selectLogo = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const error = validateImageFile(file);
+    setLogoError(error);
+    setLogo(error ? null : file);
+  };
 
   const next = () => {
     if (!f.companyName.trim()) return setErr('Company name is required');
@@ -53,9 +63,11 @@ export default function Setup() {
             <Stack direction="row" spacing={2} alignItems="center">
               <Avatar variant="rounded" src={logo ? URL.createObjectURL(logo) : undefined} sx={{ width: 72, height: 72 }} imgProps={{ style: { objectFit: 'contain' } }}>Logo</Avatar>
               <Button variant="outlined" component="label">Upload logo
-                <input hidden type="file" accept="image/*" onChange={(e) => setLogo(e.target.files[0] || null)} />
+                <input hidden type="file" accept={IMAGE_ACCEPT} onChange={selectLogo} />
               </Button>
             </Stack>
+            <Typography variant="caption" color="text.secondary">{IMAGE_HELP_TEXT}</Typography>
+            {logoError && <Alert severity="error">{logoError}</Alert>}
             <TextField label="Company name *" value={f.companyName} onChange={set('companyName')} />
             <TextField label="Address" multiline minRows={2} value={f.address} onChange={set('address')} />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

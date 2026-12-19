@@ -39,23 +39,31 @@ export default function Attendance() {
     setBusy(true);
     try {
       // Office = verified by office WiFi IP on the server. WFH = location captured.
-      const pos = mode === 'WFH' ? await getPos() : {};
-      if (mode === 'WFH' && info?.wfhLocationRequired && pos.lat == null) {
+      const pos = mode === 'WFH' && !activeBreak ? await getPos() : {};
+      if (mode === 'WFH' && !activeBreak && info?.wfhLocationRequired && pos.lat == null) {
         toast('Location is required for WFH. Please allow location access.', 'error'); setBusy(false); return;
       }
       const { data } = await api.post('/attendance/checkin', { mode, ...pos });
-      toast(data.ArrivalType === 'LATE' ? 'Checked in – marked LATE' : data.ArrivalType === 'GRACE' ? 'Checked in – grace time used' : 'Checked in on time',
+      if (data.breakEnded) toast('Break ended');
+      else toast(data.ArrivalType === 'LATE' ? 'Checked in – marked LATE' : data.ArrivalType === 'GRACE' ? 'Checked in – grace time used' : 'Checked in on time',
         data.ArrivalType === 'LATE' ? 'warning' : 'success');
       await load();
     } catch (e) { toast(errMsg(e), 'error'); } finally { setBusy(false); }
   };
   const checkOut = async () => {
     setBusy(true);
-    try { await api.post('/attendance/checkout'); toast('Checked out'); await load(); }
+    try {
+      const { data } = await api.post('/attendance/checkout');
+      toast(data.breakStarted ? 'Break started' : 'Checked out');
+      await load();
+    }
     catch (e) { toast(errMsg(e), 'error'); } finally { setBusy(false); }
   };
 
-  const checkedIn = today?.CheckIn, checkedOut = today?.CheckOut;
+  const checkedOut = !!today?.CheckOut;
+  const checkedIn = !!today?.CheckIn && !checkedOut;
+  const hasAttendance = !!today?.CheckIn;
+  const activeBreak = info?.activeBreak;
   const onLeave = today?.Status === 'LEAVE' && !checkedIn;
   const holiday = info?.holiday;
 
@@ -84,13 +92,13 @@ export default function Attendance() {
         {holiday ? <Alert sx={{ mt: 2 }} severity="success">Today is a company holiday: {holiday}. Enjoy!</Alert>
           : onLeave ? <Alert sx={{ mt: 2 }} severity="info">You are on approved leave today.</Alert> : (
           <Box sx={{ mt: 2 }}>
-            {!checkedIn && (
+            {!hasAttendance && (
               <ToggleButtonGroup exclusive value={mode} onChange={(_, v) => v && setMode(v)} color="primary" sx={{ mb: 2 }}>
                 <ToggleButton value="OFFICE" disabled={!officeOk}>Work From Office</ToggleButton>
                 <ToggleButton value="WFH">Work From Home</ToggleButton>
               </ToggleButtonGroup>
             )}
-            {!checkedIn && !officeOk && (
+            {!hasAttendance && !officeOk && (
               <Alert severity="info" sx={{ mb: 2 }}>
                 {info?.officeNetwork === 'NOT_CONFIGURED'
                   ? 'Office WiFi is not set up yet. Ask the CEO / MD to add it. You can check in as WFH.'
@@ -99,15 +107,21 @@ export default function Attendance() {
               </Alert>
             )}
             <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
-              <Button variant="contained" size="large" color="success" disabled={busy || !!checkedIn} onClick={checkIn}>Check In</Button>
-              <Button variant="contained" size="large" color="error" disabled={busy || !checkedIn || !!checkedOut} onClick={checkOut}>Check Out</Button>
-              {checkedIn && <StatusChip value={today.Mode} />}
-              {checkedIn && <StatusChip value={today.ArrivalType} />}
+              <Button variant="contained" size="large" color="success" disabled={busy || checkedIn} onClick={checkIn}>Check In</Button>
+              <Button variant="contained" size="large" color="error" disabled={busy || !checkedIn} onClick={checkOut}>Check Out</Button>
+              {hasAttendance && <StatusChip value={today.Mode} />}
+              {hasAttendance && <StatusChip value={today.ArrivalType} />}
             </Stack>
-            {checkedIn && (
+            {hasAttendance && (
               <Typography sx={{ mt: 2 }} color="text.secondary">
                 In: <b>{fmtTime(today.CheckIn)}</b> &nbsp; Out: <b>{fmtTime(today.CheckOut)}</b>
                 {today.WorkHours != null && <> &nbsp; Net hours (excl. breaks): <b>{today.WorkHours}</b></>}
+              </Typography>
+            )}
+            {!!info?.breakRecords?.length && (
+              <Typography sx={{ mt: 1 }} variant="body2" color="text.secondary">
+                Breaks: {info.breakRecords.map((b) => `${fmtTime(b.StartedAt)}–${fmtTime(b.EndedAt)}`).join(' · ')}
+                {activeBreak && ' (in progress)'}
               </Typography>
             )}
           </Box>
